@@ -9,13 +9,13 @@ $now = time();
     <div class="ki-analysis-panel">
         <h3><?= $escape($labels['transferTitle']) ?></h3>
         <p><?= $escape($labels['transferHint']) ?></p>
-        <form method="post" class="ki-analysis-export">
+        <form method="post" class="ki-analysis-export" data-turbo="false">
             <input type="hidden" name="FORM_SUBMIT" value="schmuckanalyse_ki">
             <input type="hidden" name="REQUEST_TOKEN" value="<?= $escape($this->token) ?>">
             <input type="hidden" name="transferAction" value="export">
             <button type="submit" class="tl_submit"><?= $escape($labels['exportIndex']) ?></button>
         </form>
-        <form method="post" enctype="multipart/form-data">
+        <form method="post" enctype="multipart/form-data" data-turbo="false">
             <input type="hidden" name="FORM_SUBMIT" value="schmuckanalyse_ki">
             <input type="hidden" name="REQUEST_TOKEN" value="<?= $escape($this->token) ?>">
             <label for="ki-index-file"><?= $escape($labels['importFile']) ?></label>

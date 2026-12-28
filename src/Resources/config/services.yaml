@@ -13,8 +13,6 @@ services:
             $apiKey: '%env(default::OPENAI_API_KEY)%'
             $model: '%env(BESSLICH_KI_MODEL)%'
 
-    Pbdkn\ContaoBesslichschmuckKi\Command\SchmuckanalyseCommand: ~
-
     Pbdkn\ContaoBesslichschmuckKi\Service\SchmucksucheService:
         public: true
         arguments:

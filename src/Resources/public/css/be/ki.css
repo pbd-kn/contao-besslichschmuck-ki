@@ -4,7 +4,18 @@
 .ki-search-query textarea { width: 100%; height: 85px; min-height: 65px; box-sizing: border-box; }
 .ki-search-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 16px; margin-top: 16px; }
 .ki-search-card { border: 1px solid #ccc; border-radius: 6px; padding: 14px; display: flex; flex-direction: column; min-width: 0; }
-.ki-search-card img { width: 100%; height: 230px; object-fit: contain; }
+.ki-search-card img {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 230px;
+    height: auto;
+    aspect-ratio: 1 / 1;
+    object-fit: cover;
+    border: 3px solid var(--hb-arikel-img-border, #6c757d);
+    border-radius: 50%;
+    margin-inline: auto;
+}
 .ki-search-card h3 { margin: 12px 0 8px; }
 .ki-search-price { font-size: 15px; font-weight: bold; margin: 8px 0; }
 .ki-search-reason { margin: 8px 0; line-height: 1.45; }

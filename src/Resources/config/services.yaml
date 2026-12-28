@@ -27,3 +27,8 @@ services:
 
     Pbdkn\ContaoBesslichschmuckKi\Service\SchmuckindexTransferService:
         public: true
+
+    Pbdkn\ContaoBesslichschmuckKi\Service\SchmucksucheConversation:
+        public: true
+        arguments:
+            $secret: '%kernel.secret%'

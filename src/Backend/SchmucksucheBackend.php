@@ -10,7 +10,7 @@ use Contao\BackendUser;
 use Contao\CoreBundle\Exception\AccessDeniedException;
 use Contao\CoreBundle\Exception\ResponseException;
 use Contao\System;
-use Pbdkn\ContaoBesslichschmuckKi\Service\SchmucksucheService;
+use Pbdkn\ContaoBesslichschmuckKi\Service\SchmucksucheConversation;
 use Pbdkn\ContaoBesslichschmuckKi\Service\SchmucksucheResultPresenter;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\Security\Csrf\CsrfToken;
@@ -33,6 +33,12 @@ final class SchmucksucheBackend extends BackendModule
         $this->Template->error = '';
         $this->Template->resultHtml = '';
 
+        $conversation = $container->get(SchmucksucheConversation::class);
+        $context = new BackendTemplate('schmucksuche_ki_context');
+        $context->conversation = $conversation->state($request, 'backend');
+        $this->Template->contextHtml = $context->parse();
+        $this->Template->remaining = $context->conversation['remaining'];
+
         if (!$request->isMethod('POST') || $request->request->get('FORM_SUBMIT') !== 'schmucksuche_ki') {
             return;
         }
@@ -45,7 +51,7 @@ final class SchmucksucheBackend extends BackendModule
         $this->Template->query = $query;
 
         try {
-            $result = $container->get(SchmucksucheService::class)->search($query);
+            $result = $conversation->ask($request, 'backend', $query);
             $result = $container->get(SchmucksucheResultPresenter::class)->prepare($result, $request);
             $resultsTemplate = new BackendTemplate('be_schmucksuche_ki_results');
             $resultsTemplate->searchResult = $result;
@@ -56,9 +62,14 @@ final class SchmucksucheBackend extends BackendModule
             $this->Template->error = 'Die Schmuckartikelsuche konnte nicht abgeschlossen werden.';
         }
 
+        $context->conversation = $conversation->state($request, 'backend');
+        $this->Template->contextHtml = $context->parse();
+        $this->Template->remaining = $context->conversation['remaining'];
+
         if ($request->request->get('searchAction') === 'ajax') {
             throw new ResponseException(new JsonResponse([
                 'html' => $this->Template->resultHtml,
+                'contextHtml' => $this->Template->contextHtml,
                 'error' => $this->Template->error,
             ]));
         }

@@ -11,7 +11,7 @@ use Contao\CoreBundle\Twig\FragmentTemplate;
 use Contao\FrontendTemplate;
 use Contao\System;
 use Pbdkn\ContaoBesslichschmuckKi\Service\SchmucksucheResultPresenter;
-use Pbdkn\ContaoBesslichschmuckKi\Service\SchmucksucheService;
+use Pbdkn\ContaoBesslichschmuckKi\Service\SchmucksucheConversation;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
@@ -21,7 +21,7 @@ use Symfony\Component\Security\Csrf\CsrfToken;
 final class SchmucksucheController extends AbstractContentElementController
 {
     public function __construct(
-        private readonly SchmucksucheService $search,
+        private readonly SchmucksucheConversation $conversation,
         private readonly SchmucksucheResultPresenter $presenter,
         private readonly RequestStack $requestStack,
     ) {
@@ -53,7 +53,7 @@ final class SchmucksucheController extends AbstractContentElementController
                 $template->error = 'Das Formular ist abgelaufen. Bitte lade die Seite neu.';
             } else {
                 try {
-                    $result = $this->presenter->prepare($this->search->search($query), $request);
+                    $result = $this->presenter->prepare($this->conversation->ask($request, 'frontend', $query), $request);
                     $resultTemplate = new FrontendTemplate('be_schmucksuche_ki_results');
                     $resultTemplate->searchResult = $result;
                     $template->resultHtml = $resultTemplate->parse();
@@ -64,6 +64,11 @@ final class SchmucksucheController extends AbstractContentElementController
                 }
             }
         }
+
+        $context = new FrontendTemplate('schmucksuche_ki_context');
+        $context->conversation = $this->conversation->state($request, 'frontend');
+        $template->contextHtml = $context->parse();
+        $template->remaining = $context->conversation['remaining'];
 
         $response = $template->getResponse();
         $response->headers->set('Cache-Control', 'private, no-store');

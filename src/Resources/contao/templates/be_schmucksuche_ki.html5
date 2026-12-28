@@ -19,6 +19,7 @@ $price = static fn (float $value): string => number_format($value, 2, ',', '.').
 </style>
 <div class="tl_listing_container ki-search">
     <h2 class="sub_headline"><?= $escape($labels['title']) ?></h2>
+    <div id="ki-search-context"><?= $this->contextHtml ?></div>
     <form method="post" class="ki-search-form">
         <input type="hidden" name="FORM_SUBMIT" value="schmucksuche_ki">
         <input type="hidden" name="REQUEST_TOKEN" value="<?= $escape($this->token) ?>">
@@ -26,7 +27,7 @@ $price = static fn (float $value): string => number_format($value, 2, ',', '.').
             <label for="ki-search-query"><?= $escape($labels['query']) ?></label>
             <textarea name="query" id="ki-search-query" class="tl_textarea" maxlength="500" required placeholder="<?= $escape($labels['example']) ?>"><?= $escape($this->query) ?></textarea>
         </div>
-        <button type="submit" class="tl_submit"><?= $escape($labels['search']) ?></button>
+        <button type="submit" class="tl_submit"<?= $this->remaining === 0 ? ' disabled' : '' ?>><?= $escape($labels['search']) ?></button>
     </form>
     <?php if ($this->error): ?>
         <p class="tl_error" id="ki-search-fallback-error"><?= $escape($this->error) ?></p>
@@ -42,11 +43,43 @@ $price = static fn (float $value): string => number_format($value, 2, ',', '.').
         const status = document.getElementById('ki-search-status');
         const results = document.getElementById('ki-search-results');
         const labels = <?= json_encode($labels, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR) ?>;
+        const context = document.getElementById('ki-search-context');
         let running = false;
+        let blocked = false;
+        let quotaTimer;
+        function syncQuota() {
+            clearInterval(quotaTimer);
+            const quota = context.querySelector('[data-ki-remaining]');
+            const seconds = Number(quota.dataset.kiWait);
+            const deadline = Date.now() + seconds * 1000;
+            function tick() {
+                const remainingSeconds = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+                blocked = Number(quota.dataset.kiRemaining) === 0 && remainingSeconds > 0;
+                button.disabled = running || blocked;
+                const countdown = quota.querySelector('[data-ki-countdown]');
+                if (countdown) {
+                    countdown.textContent = blocked
+                        ? 'Neue Fragen möglich in ' + Math.floor(remainingSeconds / 60) + ' min ' + (remainingSeconds % 60) + ' s.'
+                        : 'Eine neue Gesprächsrunde ist möglich.';
+                }
+                if (!blocked) {
+                    clearInterval(quotaTimer);
+                    if (seconds > 0) {
+                        quota.dataset.kiRemaining = quota.dataset.kiMaximum;
+                        quota.dataset.kiWait = '0';
+                        quota.querySelector('[data-ki-quota]').textContent = 'Fragen: 0 / ' + quota.dataset.kiMaximum + ' · ' + quota.dataset.kiMaximum + ' verbleibend.';
+                        quota.querySelector('details')?.remove();
+                    }
+                }
+            }
+            tick();
+            if (blocked) quotaTimer = setInterval(tick, 1000);
+        }
+        syncQuota();
 
         form.addEventListener('submit', async event => {
             event.preventDefault();
-            if (running) {
+            if (running || blocked) {
                 return;
             }
 
@@ -82,6 +115,8 @@ $price = static fn (float $value): string => number_format($value, 2, ',', '.').
                     throw new Error(labels.requestError + ' (HTTP ' + response.status + ')');
                 }
                 const data = await response.json();
+                context.innerHTML = data.contextHtml;
+                syncQuota();
                 if (data.error) {
                     throw new Error(data.error);
                 }
@@ -94,7 +129,7 @@ $price = static fn (float $value): string => number_format($value, 2, ',', '.').
                 clearInterval(interval);
                 clearTimeout(timer);
                 running = false;
-                button.disabled = false;
+                button.disabled = blocked;
                 button.textContent = labels.search;
             }
         });

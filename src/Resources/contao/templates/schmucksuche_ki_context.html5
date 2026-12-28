@@ -1,0 +1,21 @@
+<?php
+$state = $this->conversation;
+$escape = static fn ($value): string => htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+?>
+<div data-ki-remaining="<?= (int) $state['remaining'] ?>" data-ki-wait="<?= (int) $state['waitSeconds'] ?>" data-ki-maximum="<?= (int) $state['maximum'] ?>" style="margin: 12px 0;">
+    <p data-ki-quota>Fragen: <?= (int) $state['used'] ?> / <?= (int) $state['maximum'] ?> · <?= (int) $state['remaining'] ?> verbleibend.</p>
+    <?php if ($state['waitSeconds'] > 0): ?>
+        <p data-ki-countdown role="status">Neue Fragen möglich in <?= (int) ceil($state['waitSeconds'] / 60) ?> Minuten.</p>
+    <?php endif; ?>
+    <?php if ($state['history']): ?>
+        <details>
+            <summary>Bisherige Fragen im Gespräch</summary>
+            <ol>
+                <?php foreach ($state['history'] as $turn): ?>
+                    <li><?= $escape($turn['question']) ?> (<?= (int) $turn['count'] ?> Treffer)</li>
+                <?php endforeach; ?>
+            </ol>
+        </details>
+        <p>Du kannst deine vorherige Suche mit einer Folgefrage verfeinern.</p>
+    <?php endif; ?>
+</div>

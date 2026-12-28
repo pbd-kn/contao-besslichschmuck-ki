@@ -11,6 +11,9 @@ use Contao\CoreBundle\Exception\ResponseException;
 use Contao\System;
 use Pbdkn\ContaoBesslichschmuckKi\Service\SchmuckanalyseService;
 use Pbdkn\ContaoBesslichschmuckKi\Service\SchmuckartikelException;
+use Pbdkn\ContaoBesslichschmuckKi\Service\SchmuckindexTransferService;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Security\Csrf\CsrfToken;
@@ -38,6 +41,7 @@ final class SchmuckanalyseBackend extends BackendModule
         $csrf = $container->get('contao.csrf.token_manager');
         $this->Template->message = '';
         $this->Template->error = '';
+        $this->Template->transferReport = null;
 
         if ($request->isMethod('POST') && $request->request->get('FORM_SUBMIT') === 'schmuckanalyse_ki') {
             $token = $request->request->get('REQUEST_TOKEN');
@@ -45,17 +49,19 @@ final class SchmuckanalyseBackend extends BackendModule
                 throw new AccessDeniedException('Invalid request token.');
             }
 
-            if ($request->request->has('batchAction')) {
+            if ($request->request->has('transferAction')) {
+                $this->processTransfer($request, $container->get(SchmuckindexTransferService::class));
+            } elseif ($request->request->has('batchAction')) {
                 $this->processBatch($request, $analysis);
-            }
-
-            $contentId = filter_var($request->request->get('contentId'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-            if ($contentId !== false) {
-                try {
-                    $analysis->analyze($contentId);
-                    $this->Template->message = 'Analyse für Artikel '.$contentId.' gespeichert.';
-                } catch (\RuntimeException $exception) {
-                    $this->Template->error = $exception->getMessage();
+            } else {
+                $contentId = filter_var($request->request->get('contentId'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+                if ($contentId !== false) {
+                    try {
+                        $analysis->analyze($contentId);
+                        $this->Template->message = 'Analyse für Artikel '.$contentId.' gespeichert.';
+                    } catch (\RuntimeException $exception) {
+                        $this->Template->error = $exception->getMessage();
+                    }
                 }
             }
         }
@@ -103,6 +109,44 @@ final class SchmuckanalyseBackend extends BackendModule
         $this->Template->listUrl = $router->generate('contao_backend', ['do' => 'schmuckanalyse_ki']);
         $this->Template->errorUrl = $router->generate('contao_backend', ['do' => 'schmuckanalyse_ki', 'listStatus' => 'failed']);
         $this->Template->token = $token;
+    }
+
+    private function processTransfer(Request $request, SchmuckindexTransferService $transfer): void
+    {
+        $download = null;
+        try {
+            $action = $request->request->get('transferAction');
+            if ($action === 'export') {
+                $download = new Response($transfer->export(), 200, [
+                    'Content-Type' => 'application/json; charset=utf-8',
+                    'Content-Disposition' => 'attachment; filename="schmuckindex-'.date('Y-m-d').'.json"',
+                    'Cache-Control' => 'private, no-store',
+                ]);
+            } elseif ($action === 'import') {
+                $file = $request->files->get('kiIndexFile');
+                if (!$file instanceof UploadedFile || !$file->isValid()) {
+                    throw new \RuntimeException('Bitte eine gültige KI-Indexdatei auswählen.');
+                }
+                if ($file->getSize() > SchmuckindexTransferService::MAX_FILE_SIZE) {
+                    throw new \RuntimeException('Die Indexdatei ist größer als 10 MB.');
+                }
+                $json = file_get_contents($file->getPathname());
+                if ($json === false) {
+                    throw new \RuntimeException('Die Indexdatei kann nicht gelesen werden.');
+                }
+                $this->Template->transferReport = $transfer->import($json);
+            } else {
+                throw new \RuntimeException('Ungültige Transferaktion.');
+            }
+        } catch (\RuntimeException $exception) {
+            $this->Template->error = $exception->getMessage();
+        } catch (\Throwable) {
+            $this->Template->error = 'Der KI-Index konnte nicht übertragen werden.';
+        }
+
+        if ($download !== null) {
+            throw new ResponseException($download);
+        }
     }
 
     private function processBatch(Request $request, SchmuckanalyseService $analysis): never

@@ -22,3 +22,12 @@ konfigurieren. Das Modell lässt sich über `BESSLICH_KI_MODEL` einstellen
 Im Contao-Backend unter **Tabellenverwaltung → KI-Schmuckanalyse** den Index
 aufbauen und aktualisieren. Die **KI-Schmuckartikelsuche** dient zum Testen
 des Indexes. Für die Website steht das gleichnamige Inhaltselement bereit.
+
+## KI-Index auf eine andere Installation übertragen
+
+Im Backend unter **KI-Schmuckanalyse** den aktuellen KI-Index als JSON-Datei
+exportieren. Auf der Zielinstallation dieselbe Datei importieren. Die Zuordnung
+erfolgt über den Schmuckartikelnamen, unabhängig von der lokalen Inhaltselement-ID.
+Nur Artikel mit übereinstimmenden Beschreibungs- und Bildprüfsummen werden übernommen.
+Bereits aktuelle Ergebnisse bleiben erhalten. Abweichungen werden im Importbericht
+angezeigt. Der Transfer benötigt keine KI-API-Aufrufe.

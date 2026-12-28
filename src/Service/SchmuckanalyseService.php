@@ -152,7 +152,7 @@ final class SchmuckanalyseService
         $now = intdiv(time(), 60) * 60;
         $sql = "SELECT c.id, c.pid AS articleId, a.alias AS articleAlias, c.schmuckartikelname, c.text, c.artikelzusatz, c.invisible, c.start, c.stop,
                        f.path, k.status, k.model, k.analyzedAt, k.errorMessage, k.properties,
-                       k.descriptionHash, k.imageHash
+                       k.descriptionHash, k.imageHash, k.tstamp AS indexTimestamp
                 FROM tl_content c
                 INNER JOIN tl_article a ON a.id = c.pid AND (c.ptable = 'tl_article' OR c.ptable = '')
                 LEFT JOIN tl_files f ON f.uuid = c.singleSRC

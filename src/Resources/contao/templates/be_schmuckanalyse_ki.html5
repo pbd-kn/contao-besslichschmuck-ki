@@ -7,6 +7,45 @@ $now = time();
     <h2 class="sub_headline"><?= $escape($labels['title']) ?></h2>
     <p><?= $escape(sprintf($labels['summary'], $this->totalRows)) ?></p>
     <div style="padding: 12px; margin: 12px 0; border: 1px solid #ccc; border-radius: 4px;">
+        <h3><?= $escape($labels['transferTitle']) ?></h3>
+        <p><?= $escape($labels['transferHint']) ?></p>
+        <form method="post" style="margin-bottom: 12px;">
+            <input type="hidden" name="FORM_SUBMIT" value="schmuckanalyse_ki">
+            <input type="hidden" name="REQUEST_TOKEN" value="<?= $escape($this->token) ?>">
+            <input type="hidden" name="transferAction" value="export">
+            <button type="submit" class="tl_submit"><?= $escape($labels['exportIndex']) ?></button>
+        </form>
+        <form method="post" enctype="multipart/form-data">
+            <input type="hidden" name="FORM_SUBMIT" value="schmuckanalyse_ki">
+            <input type="hidden" name="REQUEST_TOKEN" value="<?= $escape($this->token) ?>">
+            <label for="ki-index-file"><?= $escape($labels['importFile']) ?></label>
+            <input type="file" id="ki-index-file" name="kiIndexFile" accept=".json,application/json" required>
+            <input type="hidden" name="transferAction" value="import">
+            <button type="submit" class="tl_submit"><?= $escape($labels['importIndex']) ?></button>
+        </form>
+        <?php if ($this->transferReport !== null): ?>
+            <h4><?= $escape(sprintf($labels['transferSummary'], $this->transferReport['total'])) ?></h4>
+            <ul>
+                <?php foreach ($this->transferReport['counts'] as $status => $count): ?>
+                    <li><?= $escape($labels['transfer_'.$status]) ?> <strong><?= $escape($count) ?></strong></li>
+                <?php endforeach; ?>
+            </ul>
+            <?php if ($this->transferReport['details']): ?>
+                <details>
+                    <summary><?= $escape($labels['transferDetails']) ?></summary>
+                    <table class="tl_listing">
+                        <thead><tr><th><?= $escape($labels['article']) ?></th><th><?= $escape($labels['status']) ?></th></tr></thead>
+                        <tbody>
+                            <?php foreach ($this->transferReport['details'] as $detail): ?>
+                                <tr><td><?= $escape($detail['name']) ?></td><td><?= $escape($labels['transfer_'.$detail['status']]) ?></td></tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </details>
+            <?php endif; ?>
+        <?php endif; ?>
+    </div>
+    <div style="padding: 12px; margin: 12px 0; border: 1px solid #ccc; border-radius: 4px;">
         <h3><?= $escape($labels['batchTitle']) ?></h3>
         <p>
             <?php foreach ($this->counts as $status => $count): ?>

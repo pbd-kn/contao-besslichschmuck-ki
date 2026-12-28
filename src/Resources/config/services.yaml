@@ -24,3 +24,6 @@ services:
         public: true
 
     Pbdkn\ContaoBesslichschmuckKi\Controller\ContentElement\SchmucksucheController: ~
+
+    Pbdkn\ContaoBesslichschmuckKi\Service\SchmuckindexTransferService:
+        public: true

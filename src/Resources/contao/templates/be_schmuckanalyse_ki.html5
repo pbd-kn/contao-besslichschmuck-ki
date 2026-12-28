@@ -1,0 +1,249 @@
+<?php
+$labels = $GLOBALS['TL_LANG']['MSC']['schmuckanalyse_ki'];
+$escape = static fn ($value): string => htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+$now = time();
+?>
+<div class="tl_listing_container">
+    <h2 class="sub_headline"><?= $escape($labels['title']) ?></h2>
+    <p><?= $escape(sprintf($labels['summary'], $this->totalRows)) ?></p>
+    <div style="padding: 12px; margin: 12px 0; border: 1px solid #ccc; border-radius: 4px;">
+        <h3><?= $escape($labels['batchTitle']) ?></h3>
+        <p>
+            <?php foreach ($this->counts as $status => $count): ?>
+                <span style="display:inline-block; margin-right: 20px;">
+                    <?php if ($status === 'failed'): ?>
+                        <a href="<?= $escape($this->errorUrl) ?>"><?= $escape($labels[$status]) ?> <strong><?= $escape($count) ?></strong></a>
+                    <?php else: ?>
+                        <?= $escape($labels[$status]) ?> <strong><?= $escape($count) ?></strong>
+                    <?php endif; ?>
+                </span>
+            <?php endforeach; ?>
+        </p>
+        <form method="post" id="schmuckanalyse-batch-form">
+            <input type="hidden" name="FORM_SUBMIT" value="schmuckanalyse_ki">
+            <input type="hidden" name="REQUEST_TOKEN" value="<?= $escape($this->token) ?>">
+            <label for="schmuckanalyse-mode"><?= $escape($labels['selection']) ?></label>
+            <select name="mode" id="schmuckanalyse-mode" class="tl_select">
+                <option value="pending_stale"><?= $escape($labels['pending_stale']) ?></option>
+                <option value="pending"><?= $escape($labels['pending']) ?></option>
+                <option value="stale"><?= $escape($labels['stale']) ?></option>
+                <option value="failed"><?= $escape($labels['failed']) ?></option>
+            </select>
+            <label for="schmuckanalyse-limit"><?= $escape($labels['blockSize']) ?></label>
+            <select name="limit" id="schmuckanalyse-limit" class="tl_select">
+                <?php foreach ([5, 10, 20, 50] as $limit): ?>
+                    <option value="<?= $limit ?>"<?= $limit === 10 ? ' selected' : '' ?>><?= $limit ?></option>
+                <?php endforeach; ?>
+            </select>
+            <div style="margin: 8px 0;">
+                <label><input type="checkbox" name="automatic" value="1" checked> <?= $escape($labels['automatic']) ?></label>
+            </div>
+            <button type="submit" class="tl_submit" id="schmuckanalyse-start"><?= $escape($labels['startBatch']) ?></button>
+            <button type="button" class="tl_submit" id="schmuckanalyse-stop" disabled><?= $escape($labels['stopBatch']) ?></button>
+        </form>
+        <p><?= $escape($labels['batchHint']) ?></p>
+        <progress value="0" max="1" id="schmuckanalyse-progress" style="width: 100%;"></progress>
+        <p id="schmuckanalyse-batch-status" role="status" aria-live="polite"></p>
+        <a href="" id="schmuckanalyse-refresh" hidden><?= $escape($labels['refresh']) ?></a>
+        <a href="<?= $escape($this->errorUrl) ?>" style="margin-left: 12px;"><?= $escape($labels['showErrors']) ?></a>
+        <ul id="schmuckanalyse-failure-list" aria-live="polite"></ul>
+    </div>
+    <script>
+    (() => {
+        const form = document.getElementById('schmuckanalyse-batch-form');
+        const start = document.getElementById('schmuckanalyse-start');
+        const stop = document.getElementById('schmuckanalyse-stop');
+        const progress = document.getElementById('schmuckanalyse-progress');
+        const status = document.getElementById('schmuckanalyse-batch-status');
+        const refresh = document.getElementById('schmuckanalyse-refresh');
+        const failureList = document.getElementById('schmuckanalyse-failure-list');
+        const selection = document.getElementById('schmuckanalyse-mode');
+        const limit = document.getElementById('schmuckanalyse-limit');
+        const automatic = form.elements.automatic;
+        const labels = <?= json_encode($labels, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR) ?>;
+        let running = false;
+        let stopping = false;
+
+        async function send(data, action, id) {
+            const body = new URLSearchParams(data);
+            body.set('batchAction', action);
+            if (id !== undefined) {
+                body.set('contentId', id);
+            }
+            const response = await fetch(window.location.href, {
+                method: 'POST',
+                credentials: 'same-origin',
+                body,
+                headers: {Accept: 'application/json'}
+            });
+            if (!response.ok) {
+                throw new Error(labels.requestError + ' (HTTP ' + response.status + ')');
+            }
+            const result = await response.json();
+            if (result.error && result.status !== 'failed') {
+                throw new Error(result.error);
+            }
+            return result;
+        }
+
+        stop.addEventListener('click', () => {
+            stopping = true;
+            stop.disabled = true;
+            status.textContent = labels.stopping;
+        });
+
+        form.addEventListener('submit', async event => {
+            event.preventDefault();
+            if (running) {
+                return;
+            }
+
+            running = true;
+            stopping = false;
+            start.disabled = true;
+            stop.disabled = false;
+            refresh.hidden = true;
+            failureList.replaceChildren();
+            const data = new FormData(form);
+            const blockSize = Number(data.get('limit'));
+            selection.disabled = true;
+            limit.disabled = true;
+            automatic.disabled = true;
+            let completed = 0;
+            let skipped = 0;
+            let failed = 0;
+            let lastFailure = '';
+            let total = 0;
+            progress.value = 0;
+            status.textContent = labels.preparing;
+
+            try {
+                const {items} = await send(data, 'prepare');
+                total = items.length;
+                progress.max = total || 1;
+                if (!total) {
+                    status.textContent = labels.noCandidates;
+                    return;
+                }
+                const blocks = Math.ceil(total / blockSize);
+                for (let offset = 0; offset < total && !stopping; offset += blockSize) {
+                    const block = Math.floor(offset / blockSize) + 1;
+                    for (const item of items.slice(offset, offset + blockSize)) {
+                        if (stopping) {
+                            break;
+                        }
+                        const processed = completed + skipped + failed;
+                        status.textContent = labels.block + ' ' + block + '/' + blocks + ' · ' + labels.running + ' ' + (processed + 1) + '/' + total + ' · ' + (item.name || '#' + item.id) + ' · ' + labels.failed + ': ' + failed;
+                        const result = await send(data, 'analyze', item.id);
+                        if (result.status === 'complete') {
+                            completed++;
+                        } else if (result.status === 'skipped') {
+                            skipped++;
+                        } else if (result.status === 'failed') {
+                            failed++;
+                            lastFailure = (item.name || '#' + item.id) + ': ' + result.error;
+                            const failureItem = document.createElement('li');
+                            failureItem.textContent = lastFailure;
+                            failureList.append(failureItem);
+                            if (!result.continue) {
+                                throw new Error(lastFailure);
+                            }
+                        } else {
+                            throw new Error(labels.requestError);
+                        }
+                        progress.value = completed + skipped + failed;
+                    }
+                }
+                status.textContent = (stopping ? labels.stopped : labels.finished) + ' · ' + labels.complete + ': ' + completed + ', ' + labels.skipped + ': ' + skipped + ', ' + labels.failed + ': ' + failed + (lastFailure ? ' · ' + lastFailure : '');
+            } catch (error) {
+                status.textContent = labels.stopped + ' · ' + labels.complete + ': ' + completed + ', ' + labels.failed + ': ' + failed + ' · ' + error.message;
+            } finally {
+                running = false;
+                selection.disabled = false;
+                limit.disabled = false;
+                automatic.disabled = false;
+                start.disabled = false;
+                stop.disabled = true;
+                refresh.hidden = false;
+            }
+        });
+    })();
+    </script>
+    <?php if ($this->message): ?>
+        <p class="tl_confirm"><?= $escape($this->message) ?></p>
+    <?php endif; ?>
+    <?php if ($this->error): ?>
+        <p class="tl_error"><?= $escape($this->error) ?></p>
+    <?php endif; ?>
+    <div style="padding: 12px; margin: 12px 0; border: 1px solid #ccc; border-radius: 4px;">
+        <h3><?= $escape($labels['listFilter']) ?></h3>
+        <form method="get" action="<?= $escape(strtok($this->listUrl, '?')) ?>">
+            <input type="hidden" name="do" value="schmuckanalyse_ki">
+            <label for="schmuckanalyse-liststatus"><?= $escape($labels['status']) ?></label>
+            <select name="listStatus" id="schmuckanalyse-liststatus" class="tl_select">
+                <?php foreach (['all', 'failed', 'pending', 'stale', 'complete'] as $option): ?>
+                    <option value="<?= $escape($option) ?>" <?= $this->listStatus === $option ? 'selected' : '' ?>><?= $escape($labels[$option]) ?></option>
+                <?php endforeach; ?>
+            </select>
+            <label for="schmuckanalyse-search"><?= $escape($labels['search']) ?></label>
+            <input type="search" name="articleSearch" id="schmuckanalyse-search" class="tl_text" value="<?= $escape($this->articleSearch) ?>" placeholder="asch3-8s">
+            <button type="submit" class="tl_submit"><?= $escape($labels['filter']) ?></button>
+            <a href="<?= $escape($this->listUrl) ?>"><?= $escape($labels['resetFilter']) ?></a>
+        </form>
+        <p><?= $escape(sprintf($labels['shown'], count($this->rows), $this->totalRows)) ?></p>
+    </div>
+    <?php if (!$this->rows): ?>
+        <p><?= $escape($labels['noMatches']) ?></p>
+    <?php else: ?>
+        <table class="tl_listing">
+            <thead>
+                <tr>
+                    <?php foreach (['id', 'article', 'visibility', 'status', 'model', 'analyzedAt', 'error', 'properties', 'action'] as $label): ?>
+                        <th class="tl_folder_tlist"><?= $escape($labels[$label]) ?></th>
+                    <?php endforeach; ?>
+                </tr>
+            </thead>
+            <tbody>
+                <?php foreach ($this->rows as $row): ?>
+                    <?php
+                    $visible = !$row['invisible']
+                        && (empty($row['start']) || (int) $row['start'] <= $now)
+                        && (empty($row['stop']) || (int) $row['stop'] > $now);
+                    $status = $row['status'] ?? 'pending';
+                    ?>
+                    <tr>
+                        <td class="tl_file_list"><?= $escape($row['id']) ?></td>
+                        <td class="tl_file_list">
+                            <a href="<?= $escape($row['editUrl']) ?>" target="_blank" rel="noopener" title="<?= $escape($labels['editContent']) ?>"><?= $escape($row['schmuckartikelname'] ?: $row['articleAlias']) ?></a>
+                            <?php if (!$row['schmuckartikelname']): ?>
+                                <small>(<?= $escape($labels['nameMissing']) ?>)</small>
+                            <?php endif; ?>
+                            <br><small><?= $escape($labels['articleId']) ?> <?= $escape($row['articleId']) ?></small>
+                        </td>
+                        <td class="tl_file_list"><?= $escape($labels[$visible ? 'visible' : 'hidden']) ?></td>
+                        <td class="tl_file_list"><?= $escape($labels[$status] ?? $status) ?></td>
+                        <td class="tl_file_list"><?= $escape($row['model'] ?: '–') ?></td>
+                        <td class="tl_file_list"><?= $escape($row['analyzedAt'] ? date('d.m.Y H:i', (int) $row['analyzedAt']) : '–') ?></td>
+                        <td class="tl_file_list"><?= $escape($row['errorMessage'] ?: '–') ?></td>
+                        <td class="tl_file_list">
+                            <?php if ($row['properties']): ?>
+                                <details>
+                                    <summary><?= $escape($labels['properties']) ?></summary>
+                                    <pre style="white-space: pre-wrap"><?= $escape(json_encode(json_decode($row['properties'], true), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE)) ?></pre>
+                                </details>
+                            <?php endif; ?>
+                        </td>
+                        <td class="tl_file_list">
+                            <form method="post">
+                                <input type="hidden" name="FORM_SUBMIT" value="schmuckanalyse_ki">
+                                <input type="hidden" name="REQUEST_TOKEN" value="<?= $escape($this->token) ?>">
+                                <input type="hidden" name="contentId" value="<?= $escape($row['id']) ?>">
+                                <button type="submit" class="tl_submit" style="white-space: nowrap;"><?= $escape($labels['analyze']) ?></button>
+                            </form>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+            </tbody>
+        </table>
+    <?php endif; ?>
+</div>

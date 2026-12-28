@@ -1,0 +1,6 @@
+# Local environment and dependencies
+/.env.local
+/.env.*.local
+/vendor/
+/composer.lock
+/tests/

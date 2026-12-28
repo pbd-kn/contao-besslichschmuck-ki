@@ -1,0 +1,165 @@
+<?php
+$labels = $GLOBALS['TL_LANG']['MSC']['schmucksuche_ki'];
+$escape = static fn ($value): string => htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+$elementId = 'schmucksuche-ki-'.$this->elementId;
+?>
+<style>
+.schmucksuche-ki { max-width: 1150px; margin: 0 auto; padding: 24px 12px; }
+.schmucksuche-ki * { box-sizing: border-box; }
+.schmucksuche-ki form label { display: block; margin-bottom: 8px; }
+.schmucksuche-ki textarea { width: 100%; padding: 12px; min-height: 84px; border: 1px solid #999; border-radius: 6px; font: inherit; }
+.schmucksuche-ki button, .schmucksuche-ki .ki-search-card footer a { display:inline-block; padding: 10px 18px; border: 1px solid #333; border-radius: 4px; background: #333; color: #fff; cursor: pointer; font: inherit; text-decoration: none; }
+.schmucksuche-ki button:disabled { opacity: .6; cursor: wait; }
+.schmucksuche-ki .ki-search-status { margin-top: 12px; }
+.schmucksuche-ki .ki-search-error { color: #a00000; }
+.schmucksuche-ki .ki-search-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 18px; margin-top: 18px; }
+.schmucksuche-ki .ki-search-card { display: flex; flex-direction: column; border: 1px solid #d6d6d6; border-radius: 6px; padding: 14px; min-width: 0; }
+.schmucksuche-ki .ki-search-card img {
+    display: block;
+    width: 100%;
+    max-width: 230px;
+    height: auto;
+    aspect-ratio: 1 / 1;
+    object-fit: cover;
+    border: 3px solid var(--hb-arikel-img-border, #6c757d);
+    border-radius: 50%;
+    margin-inline: auto;
+}
+.schmucksuche-ki .ki-search-card h3 { margin: 14px 0 6px; }
+.schmucksuche-ki .ki-search-card p { margin: 6px 0; }
+.schmucksuche-ki .ki-search-price { font-weight: bold; margin: 8px 0; }
+.schmucksuche-ki .ki-search-description { white-space: pre-line; overflow-wrap: anywhere; }
+.schmucksuche-ki .ki-search-card footer { margin-top:auto; padding-top: 14px; }
+</style>
+<section class="schmucksuche-ki <?= $escape($this->class) ?>" id="<?= $escape($elementId) ?>">
+    <?php if ($this->headline): ?>
+        <?php $headlineTag = in_array($this->hl, ['h1','h2','h3','h4','h5','h6'], true) ? $this->hl : 'h2'; ?>
+        <<?= $headlineTag ?>><?= $escape($this->headline) ?></<?= $headlineTag ?>>
+    <?php else: ?>
+        <h2><?= $escape($labels['title']) ?></h2>
+    <?php endif; ?>
+    <form method="post" action="<?= $escape($this->formAction) ?>">
+        <input type="hidden" name="FORM_SUBMIT" value="<?= $escape($this->formId) ?>">
+        <input type="hidden" name="REQUEST_TOKEN" value="<?= $escape($this->requestToken) ?>">
+        <label for="<?= $escape($elementId) ?>-query"><?= $escape($labels['query']) ?></label>
+        <textarea name="query" id="<?= $escape($elementId) ?>-query" rows="3" maxlength="500" required placeholder="<?= $escape($labels['example']) ?>"><?= $escape($this->query) ?></textarea>
+        <button type="submit"><?= $escape($labels['search']) ?></button>
+    </form>
+    <div class="ki-search-status" role="status" aria-live="polite"></div>
+    <div class="ki-search-output" id="<?= $escape($elementId) ?>-output">
+        <?php if ($this->error): ?>
+            <p class="ki-search-error"><?= $escape($this->error) ?></p>
+        <?php endif; ?>
+        <?= $this->resultHtml ?>
+    </div>
+</section>
+<script>
+(() => {
+    const section = document.getElementById(<?= json_encode($elementId, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR) ?>);
+    const form = section.querySelector('form');
+    const button = form.querySelector('button');
+    const status = section.querySelector('.ki-search-status');
+    const output = section.querySelector('.ki-search-output');
+    const labels = <?= json_encode($labels, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR) ?>;
+    const query = form.querySelector('textarea[name="query"]');
+    const storageKey = 'besslich-ki-search:' + window.location.pathname + ':' + section.id;
+    let running = false;
+
+    function saveResult() {
+        try {
+            // Only store the rendered public product results, never request tokens or the API key.
+            sessionStorage.setItem(storageKey, JSON.stringify({
+                query: query.value,
+                html: output.innerHTML,
+                scrollY: window.scrollY
+            }));
+            history.replaceState({...history.state, besslichKiSearch: storageKey}, '');
+        } catch {
+            // The browser history still works when session storage is disabled.
+        }
+    }
+
+    function restoreResult() {
+        if (history.state?.besslichKiSearch !== storageKey) {
+            return;
+        }
+
+        try {
+            const saved = JSON.parse(sessionStorage.getItem(storageKey));
+            if (!saved) {
+                return;
+            }
+            if (!output.querySelector('.ki-search-grid')) {
+                query.value = saved.query;
+                output.innerHTML = saved.html;
+                window.requestAnimationFrame(() => window.scrollTo(0, saved.scrollY || 0));
+            }
+        } catch {
+            // The search form stays available if stored results cannot be restored.
+        }
+    }
+
+    output.addEventListener('click', event => {
+        if (event.target.closest('a[href]')) {
+            saveResult();
+        }
+    });
+    window.addEventListener('pageshow', restoreResult);
+    restoreResult();
+
+    form.addEventListener('submit', async event => {
+        event.preventDefault();
+        if (running) {
+            return;
+        }
+
+        running = true;
+        try {
+            sessionStorage.removeItem(storageKey);
+        } catch {
+            // Continue with the new search.
+        }
+        button.disabled = true;
+        button.textContent = labels.searching;
+        status.classList.remove('ki-search-error');
+        status.textContent = labels.searching;
+        output.replaceChildren();
+        const startedAt = Date.now();
+        const interval = setInterval(() => {
+            status.textContent = labels.searching + ' (' + Math.floor((Date.now() - startedAt) / 1000) + ' s)';
+        }, 1000);
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 115000);
+        try {
+            const response = await fetch(form.action, {
+                method: 'POST',
+                credentials: 'same-origin',
+                body: new URLSearchParams(new FormData(form)),
+                signal: controller.signal
+            });
+            if (!response.ok) {
+                throw new Error(labels.requestError + ' (HTTP ' + response.status + ')');
+            }
+            const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
+            const result = doc.getElementById(output.id);
+            if (!result) {
+                throw new Error(labels.requestError);
+            }
+            output.replaceChildren(...result.childNodes);
+            status.textContent = '';
+            if (output.querySelector('.ki-search-grid')) {
+                saveResult();
+            }
+        } catch (error) {
+            status.classList.add('ki-search-error');
+            status.textContent = error.name === 'AbortError' ? labels.timeout : error.message || labels.requestError;
+        } finally {
+            clearInterval(interval);
+            clearTimeout(timeout);
+            running = false;
+            button.disabled = false;
+            button.textContent = labels.search;
+        }
+    });
+})();
+</script>

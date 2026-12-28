@@ -1,0 +1,102 @@
+<?php
+$labels = $GLOBALS['TL_LANG']['MSC']['schmucksuche_ki'];
+$escape = static fn ($value): string => htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+$price = static fn (float $value): string => number_format($value, 2, ',', '.').' €';
+?>
+<style>
+    .ki-search { padding: 18px; }
+    .ki-search-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+    .ki-search-query { flex: 1 1 480px; }
+    .ki-search-query textarea { width: 100%; height: 85px; min-height: 65px; box-sizing: border-box; }
+    .ki-search-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 16px; margin-top: 16px; }
+    .ki-search-card { border: 1px solid #ccc; border-radius: 6px; padding: 14px; display: flex; flex-direction: column; min-width: 0; }
+    .ki-search-card img { width: 100%; height: 230px; object-fit: contain; }
+    .ki-search-card h3 { margin: 12px 0 8px; }
+    .ki-search-price { font-size: 15px; font-weight: bold; margin: 8px 0; }
+    .ki-search-reason { margin: 8px 0; line-height: 1.45; }
+    .ki-search-description { white-space: pre-line; line-height: 1.45; overflow-wrap: anywhere; }
+    .ki-search-card footer { margin-top: auto; padding-top: 14px; }
+</style>
+<div class="tl_listing_container ki-search">
+    <h2 class="sub_headline"><?= $escape($labels['title']) ?></h2>
+    <form method="post" class="ki-search-form">
+        <input type="hidden" name="FORM_SUBMIT" value="schmucksuche_ki">
+        <input type="hidden" name="REQUEST_TOKEN" value="<?= $escape($this->token) ?>">
+        <div class="ki-search-query">
+            <label for="ki-search-query"><?= $escape($labels['query']) ?></label>
+            <textarea name="query" id="ki-search-query" class="tl_textarea" maxlength="500" required placeholder="<?= $escape($labels['example']) ?>"><?= $escape($this->query) ?></textarea>
+        </div>
+        <button type="submit" class="tl_submit"><?= $escape($labels['search']) ?></button>
+    </form>
+    <?php if ($this->error): ?>
+        <p class="tl_error" id="ki-search-fallback-error"><?= $escape($this->error) ?></p>
+    <?php endif; ?>
+    <div id="ki-search-status" role="status" aria-live="polite"></div>
+    <div id="ki-search-results"><?= $this->resultHtml ?></div>
+</div>
+<script>
+    (() => {
+        const input = document.getElementById('ki-search-query');
+        const form = input.form;
+        const button = form.querySelector('button[type="submit"]');
+        const status = document.getElementById('ki-search-status');
+        const results = document.getElementById('ki-search-results');
+        const labels = <?= json_encode($labels, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR) ?>;
+        let running = false;
+
+        form.addEventListener('submit', async event => {
+            event.preventDefault();
+            if (running) {
+                return;
+            }
+
+            running = true;
+            button.disabled = true;
+            button.textContent = labels.searching;
+            status.className = '';
+            status.textContent = labels.searching;
+            results.replaceChildren();
+            const fallbackError = document.getElementById('ki-search-fallback-error');
+            if (fallbackError) {
+                fallbackError.remove();
+            }
+
+            const start = Date.now();
+            const interval = setInterval(() => {
+                status.textContent = labels.searching + ' (' + Math.floor((Date.now() - start) / 1000) + ' s)';
+            }, 1000);
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 115000);
+            const body = new URLSearchParams(new FormData(form));
+            body.set('searchAction', 'ajax');
+
+            try {
+                const response = await fetch(window.location.href, {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: {Accept: 'application/json'},
+                    body,
+                    signal: controller.signal
+                });
+                if (!response.ok) {
+                    throw new Error(labels.requestError + ' (HTTP ' + response.status + ')');
+                }
+                const data = await response.json();
+                if (data.error) {
+                    throw new Error(data.error);
+                }
+                results.innerHTML = data.html;
+                status.textContent = '';
+            } catch (error) {
+                status.className = 'tl_error';
+                status.textContent = error.name === 'AbortError' ? labels.timeout : error.message || labels.requestError;
+            } finally {
+                clearInterval(interval);
+                clearTimeout(timer);
+                running = false;
+                button.disabled = false;
+                button.textContent = labels.search;
+            }
+        });
+    })();
+</script>

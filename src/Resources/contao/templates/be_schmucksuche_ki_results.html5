@@ -1,0 +1,51 @@
+<?php
+$labels = $GLOBALS['TL_LANG']['MSC']['schmucksuche_ki'];
+$escape = static fn ($value): string => htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+$price = static fn (float $value): string => number_format($value, 2, ',', '.').' €';
+?>
+    <?php if ($this->searchResult !== null): ?>
+        <p style="margin-top: 16px;"><?= $escape(sprintf($labels['summary'], count($this->searchResult['results']), $this->searchResult['candidateCount'])) ?></p>
+        <?php if (!$this->searchResult['results']): ?>
+            <p><?= $escape($labels['noResults']) ?></p>
+        <?php else: ?>
+            <div class="ki-search-grid">
+                <?php foreach ($this->searchResult['results'] as $article): ?>
+                    <article class="ki-search-card">
+                        <?php if ($article['detailUrl']): ?><a href="<?= $escape($article['detailUrl']) ?>"<?php if ($article['openInNewTab'] ?? true): ?> target="_blank" rel="noopener"<?php endif; ?>><?php endif; ?>
+                        <img src="<?= $escape($article['imageUrl']) ?>" alt="<?= $escape($article['name']) ?>" loading="lazy">
+                        <?php if ($article['detailUrl']): ?></a><?php endif; ?>
+                        <h3><?= $escape($article['name']) ?></h3>
+                        <p><?= $escape($article['properties']['schmuckart'] ?? '') ?></p>
+                        <div class="ki-search-price">
+                            <?php if ($article['pairPrice'] !== null): ?>
+                                <div><?= $escape($labels['pairPrice']) ?> <?= $escape($price($article['pairPrice'])) ?></div>
+                            <?php endif; ?>
+                            <?php if ($article['singlePrice'] !== null): ?>
+                                <div><?= $escape($labels['singlePrice']) ?> <?= $escape($price($article['singlePrice'])) ?></div>
+                            <?php endif; ?>
+                            <?php if ($article['pairPrice'] === null && $article['singlePrice'] === null): ?>
+                                <?= $escape($labels['priceUnknown']) ?>
+                            <?php endif; ?>
+                        </div>
+                        <p class="ki-search-reason"><strong><?= $escape($labels['reason']) ?></strong><br><?= $escape($article['reason']) ?></p>
+                        <?php if ($article['description'] || $article['additional']): ?>
+                            <details>
+                                <summary><?= $escape($labels['description']) ?></summary>
+                                <p class="ki-search-description"><?= $escape($article['description']) ?></p>
+                                <?php if ($article['additional']): ?>
+                                    <p class="ki-search-description"><?= $escape($article['additional']) ?></p>
+                                <?php endif; ?>
+                            </details>
+                        <?php endif; ?>
+                        <footer>
+                            <?php if ($article['detailUrl']): ?>
+                                <a class="tl_submit" href="<?= $escape($article['detailUrl']) ?>"<?php if ($article['openInNewTab'] ?? true): ?> target="_blank" rel="noopener"<?php endif; ?>><?= $escape($labels['detail']) ?></a>
+                            <?php else: ?>
+                                <span><?= $escape($labels['noDetail']) ?></span>
+                            <?php endif; ?>
+                        </footer>
+                    </article>
+                <?php endforeach; ?>
+            </div>
+        <?php endif; ?>
+    <?php endif; ?>

@@ -1,0 +1,30 @@
+.ki-search { padding: 18px; }
+.ki-search-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.ki-search-query { flex: 1 1 480px; }
+.ki-search-query textarea { width: 100%; height: 85px; min-height: 65px; box-sizing: border-box; }
+.ki-search-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 16px; margin-top: 16px; }
+.ki-search-card { border: 1px solid #ccc; border-radius: 6px; padding: 14px; display: flex; flex-direction: column; min-width: 0; }
+.ki-search-card img { width: 100%; height: 230px; object-fit: contain; }
+.ki-search-card h3 { margin: 12px 0 8px; }
+.ki-search-price { font-size: 15px; font-weight: bold; margin: 8px 0; }
+.ki-search-reason { margin: 8px 0; line-height: 1.45; }
+.ki-search-description { white-space: pre-line; line-height: 1.45; overflow-wrap: anywhere; }
+.ki-search-card footer { margin-top: auto; padding-top: 14px; }
+
+.ki-search .ki-search-context { margin: 12px 0; }
+.ki-search .ki-search-summary { margin-top: 16px; }
+
+.schmuckanalyse-ki .ki-analysis-panel {
+    padding: 12px;
+    margin: 12px 0;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+}
+
+.schmuckanalyse-ki .ki-analysis-export { margin-bottom: 12px; }
+.schmuckanalyse-ki .ki-analysis-count { display: inline-block; margin-right: 20px; }
+.schmuckanalyse-ki .ki-analysis-automatic { margin: 8px 0; }
+.schmuckanalyse-ki #schmuckanalyse-progress { width: 100%; }
+.schmuckanalyse-ki .ki-analysis-errors { margin-left: 12px; }
+.schmuckanalyse-ki .ki-analysis-properties { white-space: pre-wrap; }
+.schmuckanalyse-ki .ki-analysis-action { white-space: nowrap; }

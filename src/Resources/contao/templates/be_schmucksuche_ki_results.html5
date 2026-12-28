@@ -4,7 +4,7 @@ $escape = static fn ($value): string => htmlspecialchars((string) $value, ENT_QU
 $price = static fn (float $value): string => number_format($value, 2, ',', '.').' €';
 ?>
     <?php if ($this->searchResult !== null): ?>
-        <p style="margin-top: 16px;"><?= $escape(sprintf($labels['summary'], count($this->searchResult['results']), $this->searchResult['candidateCount'])) ?></p>
+        <p class="ki-search-summary"><?= $escape(sprintf($labels['summary'], count($this->searchResult['results']), $this->searchResult['candidateCount'])) ?></p>
         <?php if (!$this->searchResult['results']): ?>
             <p><?= $escape($labels['noResults']) ?></p>
         <?php else: ?>

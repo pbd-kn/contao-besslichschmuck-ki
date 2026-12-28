@@ -3,13 +3,13 @@ $labels = $GLOBALS['TL_LANG']['MSC']['schmuckanalyse_ki'];
 $escape = static fn ($value): string => htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 $now = time();
 ?>
-<div class="tl_listing_container">
+<div class="tl_listing_container schmuckanalyse-ki">
     <h2 class="sub_headline"><?= $escape($labels['title']) ?></h2>
     <p><?= $escape(sprintf($labels['summary'], $this->totalRows)) ?></p>
-    <div style="padding: 12px; margin: 12px 0; border: 1px solid #ccc; border-radius: 4px;">
+    <div class="ki-analysis-panel">
         <h3><?= $escape($labels['transferTitle']) ?></h3>
         <p><?= $escape($labels['transferHint']) ?></p>
-        <form method="post" style="margin-bottom: 12px;">
+        <form method="post" class="ki-analysis-export">
             <input type="hidden" name="FORM_SUBMIT" value="schmuckanalyse_ki">
             <input type="hidden" name="REQUEST_TOKEN" value="<?= $escape($this->token) ?>">
             <input type="hidden" name="transferAction" value="export">
@@ -45,11 +45,11 @@ $now = time();
             <?php endif; ?>
         <?php endif; ?>
     </div>
-    <div style="padding: 12px; margin: 12px 0; border: 1px solid #ccc; border-radius: 4px;">
+    <div class="ki-analysis-panel">
         <h3><?= $escape($labels['batchTitle']) ?></h3>
         <p>
             <?php foreach ($this->counts as $status => $count): ?>
-                <span style="display:inline-block; margin-right: 20px;">
+                <span class="ki-analysis-count">
                     <?php if ($status === 'failed'): ?>
                         <a href="<?= $escape($this->errorUrl) ?>"><?= $escape($labels[$status]) ?> <strong><?= $escape($count) ?></strong></a>
                     <?php else: ?>
@@ -74,17 +74,17 @@ $now = time();
                     <option value="<?= $limit ?>"<?= $limit === 10 ? ' selected' : '' ?>><?= $limit ?></option>
                 <?php endforeach; ?>
             </select>
-            <div style="margin: 8px 0;">
+            <div class="ki-analysis-automatic">
                 <label><input type="checkbox" name="automatic" value="1" checked> <?= $escape($labels['automatic']) ?></label>
             </div>
             <button type="submit" class="tl_submit" id="schmuckanalyse-start"><?= $escape($labels['startBatch']) ?></button>
             <button type="button" class="tl_submit" id="schmuckanalyse-stop" disabled><?= $escape($labels['stopBatch']) ?></button>
         </form>
         <p><?= $escape($labels['batchHint']) ?></p>
-        <progress value="0" max="1" id="schmuckanalyse-progress" style="width: 100%;"></progress>
+        <progress value="0" max="1" id="schmuckanalyse-progress"></progress>
         <p id="schmuckanalyse-batch-status" role="status" aria-live="polite"></p>
         <a href="" id="schmuckanalyse-refresh" hidden><?= $escape($labels['refresh']) ?></a>
-        <a href="<?= $escape($this->errorUrl) ?>" style="margin-left: 12px;"><?= $escape($labels['showErrors']) ?></a>
+        <a href="<?= $escape($this->errorUrl) ?>" class="ki-analysis-errors"><?= $escape($labels['showErrors']) ?></a>
         <ul id="schmuckanalyse-failure-list" aria-live="polite"></ul>
     </div>
     <script>
@@ -214,7 +214,7 @@ $now = time();
     <?php if ($this->error): ?>
         <p class="tl_error"><?= $escape($this->error) ?></p>
     <?php endif; ?>
-    <div style="padding: 12px; margin: 12px 0; border: 1px solid #ccc; border-radius: 4px;">
+    <div class="ki-analysis-panel">
         <h3><?= $escape($labels['listFilter']) ?></h3>
         <form method="get" action="<?= $escape(strtok($this->listUrl, '?')) ?>">
             <input type="hidden" name="do" value="schmuckanalyse_ki">
@@ -268,7 +268,7 @@ $now = time();
                             <?php if ($row['properties']): ?>
                                 <details>
                                     <summary><?= $escape($labels['properties']) ?></summary>
-                                    <pre style="white-space: pre-wrap"><?= $escape(json_encode(json_decode($row['properties'], true), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE)) ?></pre>
+                                    <pre class="ki-analysis-properties"><?= $escape(json_encode(json_decode($row['properties'], true), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE)) ?></pre>
                                 </details>
                             <?php endif; ?>
                         </td>
@@ -277,7 +277,7 @@ $now = time();
                                 <input type="hidden" name="FORM_SUBMIT" value="schmuckanalyse_ki">
                                 <input type="hidden" name="REQUEST_TOKEN" value="<?= $escape($this->token) ?>">
                                 <input type="hidden" name="contentId" value="<?= $escape($row['id']) ?>">
-                                <button type="submit" class="tl_submit" style="white-space: nowrap;"><?= $escape($labels['analyze']) ?></button>
+                                <button type="submit" class="tl_submit ki-analysis-action"><?= $escape($labels['analyze']) ?></button>
                             </form>
                         </td>
                     </tr>

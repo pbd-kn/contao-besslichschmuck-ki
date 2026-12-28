@@ -1,0 +1,29 @@
+.schmucksuche-ki { max-width: 1150px; margin: 0 auto; padding: 24px 12px; }
+.schmucksuche-ki * { box-sizing: border-box; }
+.schmucksuche-ki form label { display: block; margin-bottom: 8px; }
+.schmucksuche-ki textarea { width: 100%; padding: 12px; min-height: 84px; border: 1px solid #999; border-radius: 6px; font: inherit; }
+.schmucksuche-ki button, .schmucksuche-ki .ki-search-card footer a { display:inline-block; padding: 10px 18px; border: 1px solid #333; border-radius: 4px; background: #333; color: #fff; cursor: pointer; font: inherit; text-decoration: none; }
+.schmucksuche-ki button:disabled { opacity: .6; cursor: wait; }
+.schmucksuche-ki .ki-search-status { margin-top: 12px; }
+.schmucksuche-ki .ki-search-error { color: #a00000; }
+.schmucksuche-ki .ki-search-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 18px; margin-top: 18px; }
+.schmucksuche-ki .ki-search-card { display: flex; flex-direction: column; border: 1px solid #d6d6d6; border-radius: 6px; padding: 14px; min-width: 0; }
+.schmucksuche-ki .ki-search-card img {
+    display: block;
+    width: 100%;
+    max-width: 230px;
+    height: auto;
+    aspect-ratio: 1 / 1;
+    object-fit: cover;
+    border: 3px solid var(--hb-arikel-img-border, #6c757d);
+    border-radius: 50%;
+    margin-inline: auto;
+}
+.schmucksuche-ki .ki-search-card h3 { margin: 14px 0 6px; }
+.schmucksuche-ki .ki-search-card p { margin: 6px 0; }
+.schmucksuche-ki .ki-search-price { font-weight: bold; margin: 8px 0; }
+.schmucksuche-ki .ki-search-description { white-space: pre-line; overflow-wrap: anywhere; }
+.schmucksuche-ki .ki-search-card footer { margin-top:auto; padding-top: 14px; }
+
+.schmucksuche-ki .ki-search-context { margin: 12px 0; }
+.schmucksuche-ki .ki-search-summary { margin-top: 16px; }

@@ -30,6 +30,12 @@ Daten. Nach einer Änderung des Analyseverfahrens werden ältere Einträge in de
 KI-Schmuckanalyse als zu aktualisieren angezeigt. Die Blockanalyse kann alle
 ausstehenden, veralteten und fehlgeschlagenen Einträge automatisch bearbeiten.
 
+Eindeutige Suchanfragen nach Schmuckart, Hauptmetall, Stein oder Perle,
+Besatzfarbe und Preisgrenze werden direkt anhand des aktuellen Indexes geprüft.
+Nur unklare Artikelmerkmale und komplexere Suchbedingungen benötigen die KI-API.
+Folgefragen verwenden die aufgelöste Suchanfrage und können ebenfalls direkt
+im Index ausgewertet werden.
+
 ## KI-Index auf eine andere Installation übertragen
 
 Im Backend unter **KI-Schmuckanalyse** den aktuellen KI-Index als JSON-Datei

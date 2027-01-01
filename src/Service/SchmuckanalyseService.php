@@ -166,7 +166,7 @@ PROMPT,
             && $row['imageHash'] === $current['imageHash'] ? 'complete' : 'stale';
     }
 
-    public function visibleArticles(?int $contentId = null): array
+    public function visibleArticles(int|array|null $contentId = null): array
     {
         $now = intdiv(time(), 60) * 60;
         $sql = "SELECT c.id, c.pid AS articleId, a.alias AS articleAlias, c.schmuckartikelname, c.text, c.artikelzusatz, c.invisible, c.start, c.stop,
@@ -185,7 +185,13 @@ PROMPT,
                   AND (c.stop = '' OR c.stop > ?)";
         $params = ['schmuckartikel', $now, $now, $now, $now];
 
-        if ($contentId !== null) {
+        if (is_array($contentId)) {
+            if (!$contentId) {
+                return [];
+            }
+            $sql .= ' AND c.id IN ('.implode(',', array_fill(0, count($contentId), '?')).')';
+            $params = array_merge($params, array_values($contentId));
+        } elseif ($contentId !== null) {
             $sql .= ' AND c.id = ?';
             $params[] = $contentId;
         }

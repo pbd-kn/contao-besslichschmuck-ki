@@ -9,6 +9,7 @@ services:
     Pbdkn\ContaoBesslichschmuckKi\Service\SchmuckanalyseService:
         public: true
         arguments:
+            $besslichUtil: '@Pbdkn.ContaoBesslichschmuck.util.besslich_util'
             $projectDir: '%kernel.project_dir%'
             $apiKey: '%env(default::OPENAI_API_KEY)%'
             $model: '%env(BESSLICH_KI_MODEL)%'
@@ -24,6 +25,8 @@ services:
         public: true
 
     Pbdkn\ContaoBesslichschmuckKi\Controller\ContentElement\SchmucksucheController: ~
+
+    Pbdkn\ContaoBesslichschmuckKi\EventListener\FrontendStyles: ~
 
     Pbdkn\ContaoBesslichschmuckKi\Service\SchmuckindexTransferService:
         public: true

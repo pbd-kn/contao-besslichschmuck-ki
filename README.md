@@ -4,7 +4,7 @@ Eigenständiges Contao-Zusatzbundle für die KI-gestützte Schmuckartikelsuche.
 Es baut auf dem Paket `pbd-kn/contao-besslichschmuck` auf.
 
 - Backend-Modul zur Einzel- und Blockanalyse veröffentlichter Schmuckartikel.
-- Lokaler KI-Index mit Änderungserkennung für Beschreibung und Originalbild.
+- Lokaler KI-Index mit Änderungserkennung für Artikeltexte, Preislistenbeschreibung, Hauptbild und Detailfotos.
 - Freitextsuche im Backend und als Inhaltselement `schmucksuche_ki` im Frontend.
 - Ergebnisdarstellung mit Originalbildern, aktuellen Preisen aus der Tabellenverwaltung und Detailseiten-Links.
 
@@ -23,11 +23,20 @@ Im Contao-Backend unter **Tabellenverwaltung → KI-Schmuckanalyse** den Index
 aufbauen und aktualisieren. Die **KI-Schmuckartikelsuche** dient zum Testen
 des Indexes. Für die Website steht das gleichnamige Inhaltselement bereit.
 
+Die Analyse erfasst Hauptmetall, weitere Metalle und Besatz einschließlich
+Stein- und Perlenfarben. Alle veröffentlichten Artikel sind anhand der Texte
+und der aktiven Preisliste durchsuchbar. Die aktuelle Fotoanalyse ergänzt diese
+Daten. Nach einer Änderung des Analyseverfahrens werden ältere Einträge in der
+KI-Schmuckanalyse als zu aktualisieren angezeigt. Die Blockanalyse kann alle
+ausstehenden, veralteten und fehlgeschlagenen Einträge automatisch bearbeiten.
+
 ## KI-Index auf eine andere Installation übertragen
 
 Im Backend unter **KI-Schmuckanalyse** den aktuellen KI-Index als JSON-Datei
 exportieren. Auf der Zielinstallation dieselbe Datei importieren. Die Zuordnung
 erfolgt über den Schmuckartikelnamen, unabhängig von der lokalen Inhaltselement-ID.
 Nur Artikel mit übereinstimmenden Beschreibungs- und Bildprüfsummen werden übernommen.
+Indexdateien der Version 2 enthalten die erweiterten Schmuckeigenschaften.
+Ältere Indexdateien müssen nach der Neuanalyse erneut exportiert werden.
 Bereits aktuelle Ergebnisse bleiben erhalten. Abweichungen werden im Importbericht
 angezeigt. Der Transfer benötigt keine KI-API-Aufrufe.

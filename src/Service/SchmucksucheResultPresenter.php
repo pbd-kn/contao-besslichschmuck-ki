@@ -24,8 +24,8 @@ final class SchmucksucheResultPresenter
 
         foreach ($result['results'] as &$article) {
             $article['openInNewTab'] = $request->attributes->get('_scope') === 'backend';
-            $article['imageUrl'] = rtrim($request->getBasePath(), '/').'/'.implode('/', array_map('rawurlencode', explode('/', $article['path'])));
-            $article['detailUrl'] = $detailUrl
+            $article['imageUrl'] = $article['path'] ? rtrim($request->getBasePath(), '/').'/'.implode('/', array_map('rawurlencode', explode('/', $article['path']))) : null;
+            $article['detailUrl'] = $detailUrl && ($article['hasArticleName'] ?? true)
                 ? $detailUrl.(str_contains($detailUrl, '?') ? '&' : '?').http_build_query(['name' => $article['name'], 'page' => 'full'], '', '&', PHP_QUERY_RFC3986)
                 : null;
         }

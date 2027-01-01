@@ -5,6 +5,9 @@ $price = static fn (float $value): string => number_format($value, 2, ',', '.').
 ?>
     <?php if ($this->searchResult !== null): ?>
         <p class="ki-search-summary"><?= $escape(sprintf($labels['summary'], count($this->searchResult['results']), $this->searchResult['candidateCount'])) ?></p>
+        <?php if (($this->searchResult['analyzedCount'] ?? 0) < $this->searchResult['candidateCount']): ?>
+            <p><?= $escape(sprintf($labels['analysisCoverage'], $this->searchResult['analyzedCount'] ?? 0, $this->searchResult['candidateCount'])) ?></p>
+        <?php endif; ?>
         <?php if (!$this->searchResult['results']): ?>
             <p><?= $escape($labels['noResults']) ?></p>
         <?php else: ?>
@@ -12,7 +15,7 @@ $price = static fn (float $value): string => number_format($value, 2, ',', '.').
                 <?php foreach ($this->searchResult['results'] as $article): ?>
                     <article class="ki-search-card">
                         <?php if ($article['detailUrl']): ?><a href="<?= $escape($article['detailUrl']) ?>"<?php if ($article['openInNewTab'] ?? true): ?> target="_blank" rel="noopener"<?php endif; ?>><?php endif; ?>
-                        <img src="<?= $escape($article['imageUrl']) ?>" alt="<?= $escape($article['name']) ?>" loading="lazy">
+                        <?php if ($article['imageUrl']): ?><img src="<?= $escape($article['imageUrl']) ?>" alt="<?= $escape($article['name']) ?>" loading="lazy"><?php endif; ?>
                         <?php if ($article['detailUrl']): ?></a><?php endif; ?>
                         <h3><?= $escape($article['name']) ?></h3>
                         <p><?= $escape($article['properties']['schmuckart'] ?? '') ?></p>

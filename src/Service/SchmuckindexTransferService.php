@@ -12,7 +12,7 @@ final class SchmuckindexTransferService
     public const MAX_FILE_SIZE = 10 * 1024 * 1024;
 
     private const FORMAT = 'contao-besslichschmuck-ki-index';
-    private const VERSION = 1;
+    private const VERSION = 2;
 
     public function __construct(
         private readonly Connection $connection,
@@ -211,19 +211,33 @@ final class SchmuckindexTransferService
             throw new \RuntimeException('Ungültige Schmuckeigenschaften im KI-Index.');
         }
         $validated = [];
-        foreach (['schmuckart', 'form', 'stil', 'material', 'abmessungen', 'bildbeschreibung'] as $field) {
+        foreach (['schmuckart', 'form', 'stil', 'material', 'hauptmetall', 'abmessungen', 'bildbeschreibung'] as $field) {
             if (!is_string($properties[$field] ?? null)) {
                 throw new \RuntimeException('Ungültige Schmuckeigenschaften im KI-Index.');
             }
             $validated[$field] = $properties[$field];
         }
-        foreach (['farben', 'edelsteine'] as $field) {
+        foreach (['farben', 'edelsteine', 'weitere_metalle', 'metallfarben'] as $field) {
             if (!is_array($properties[$field] ?? null)
                 || !array_is_list($properties[$field])
                 || array_filter($properties[$field], static fn ($value) => !is_string($value))) {
                 throw new \RuntimeException('Ungültige Schmuckeigenschaften im KI-Index.');
             }
             $validated[$field] = $properties[$field];
+        }
+        if (!is_array($properties['besatz'] ?? null) || !array_is_list($properties['besatz'])) {
+            throw new \RuntimeException('Ungültige Besatzdaten im KI-Index.');
+        }
+        $validated['besatz'] = [];
+        foreach ($properties['besatz'] as $element) {
+            $validatedElement = [];
+            foreach (['art', 'bezeichnung', 'farbe', 'form_position', 'beleg'] as $field) {
+                if (!is_string($element[$field] ?? null)) {
+                    throw new \RuntimeException('Ungültige Besatzdaten im KI-Index.');
+                }
+                $validatedElement[$field] = $element[$field];
+            }
+            $validated['besatz'][] = $validatedElement;
         }
 
         return [

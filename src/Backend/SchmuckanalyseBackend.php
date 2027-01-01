@@ -23,7 +23,7 @@ final class SchmuckanalyseBackend extends BackendModule
     protected $strTemplate = 'be_schmuckanalyse_ki';
 
     private const MODES = [
-        'pending_stale' => ['pending', 'stale'],
+        'pending_stale' => ['pending', 'stale', 'failed'],
         'pending' => ['pending'],
         'stale' => ['stale'],
         'failed' => ['failed'],

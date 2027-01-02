@@ -1,6 +1,3 @@
-parameters:
-    env(BESSLICH_KI_MODEL): 'gpt-4.1-mini'
-
 services:
     _defaults:
         autowire: true
@@ -12,14 +9,14 @@ services:
             $besslichUtil: '@Pbdkn.ContaoBesslichschmuck.util.besslich_util'
             $projectDir: '%kernel.project_dir%'
             $apiKey: '%env(default::OPENAI_API_KEY)%'
-            $model: '%env(BESSLICH_KI_MODEL)%'
+            $model: '%env(default::OPENAI_MODEL)%'
 
     Pbdkn\ContaoBesslichschmuckKi\Service\SchmucksucheService:
         public: true
         arguments:
             $besslichUtil: '@Pbdkn.ContaoBesslichschmuck.util.besslich_util'
             $apiKey: '%env(default::OPENAI_API_KEY)%'
-            $model: '%env(BESSLICH_KI_MODEL)%'
+            $model: '%env(default::OPENAI_MODEL)%'
 
     Pbdkn\ContaoBesslichschmuckKi\Service\SchmucksucheResultPresenter:
         public: true

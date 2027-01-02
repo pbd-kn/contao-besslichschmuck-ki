@@ -42,7 +42,7 @@ final class SchmucksucheConversation
         ];
     }
 
-    public function ask(Request $request, string $scope, string $query): array
+    public function ask(Request $request, string $scope, string $query, ?string $model = null): array
     {
         $query = trim($query);
         if ($query === '' || mb_strlen($query) > 500) {
@@ -55,7 +55,7 @@ final class SchmucksucheConversation
         // Reserve a question before any paid request; concurrent requests share the same limit.
         $state = $this->reserve($request, $scope);
         $history = $this->history($request, $scope, $state['cycle']);
-        $result = $this->search->search($query, $history);
+        $result = $this->search->search($query, $history, $model);
 
         $history[] = [
             'question' => $query,

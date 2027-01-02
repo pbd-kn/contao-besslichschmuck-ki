@@ -53,7 +53,7 @@ final class SchmucksucheController extends AbstractContentElementController
                 $template->error = 'Das Formular ist abgelaufen. Bitte lade die Seite neu.';
             } else {
                 try {
-                    $result = $this->presenter->prepare($this->conversation->ask($request, 'frontend', $query), $request);
+                    $result = $this->presenter->prepare($this->conversation->ask($request, 'frontend', $query, (string) $model->besslich_ki_model), $request);
                     $resultTemplate = new FrontendTemplate('be_schmucksuche_ki_results');
                     $resultTemplate->searchResult = $result;
                     $template->resultHtml = $resultTemplate->parse();

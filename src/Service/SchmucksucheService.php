@@ -17,12 +17,14 @@ final class SchmucksucheService
         private readonly BesslichUtil $besslichUtil,
         private readonly HttpClientInterface $httpClient,
         private readonly ?string $apiKey,
-        private readonly string $model,
+        private readonly ?string $model,
     ) {
     }
 
-    public function search(string $query, array $history = []): array
+    public function search(string $query, array $history = [], ?string $model = null): array
     {
+        $model = trim((string) $model);
+        $model = $model !== '' ? $model : trim((string) $this->model);
         $query = trim($query);
         if ($query === '' || mb_strlen($query) > 500) {
             throw new \RuntimeException('Bitte eine Suchanfrage mit maximal 500 Zeichen eingeben.');
@@ -76,11 +78,11 @@ final class SchmucksucheService
         }
 
         if (!$candidates) {
-            return ['results' => [], 'candidateCount' => 0, 'analyzedCount' => 0, 'model' => $this->model, 'resolvedQuery' => $query];
+            return ['results' => [], 'candidateCount' => 0, 'analyzedCount' => 0, 'model' => $model, 'resolvedQuery' => $query];
         }
 
         $localPlan = $history ? null : SchmucksucheLokaleFilter::parse($query);
-        $plan = $localPlan ?? $this->requestPlan($query, $history);
+        $plan = $localPlan ?? $this->requestPlan($query, $history, $model);
         if ($localPlan === null && $plan['structuredOnly']) {
             $resolved = SchmucksucheLokaleFilter::parse($plan['resolvedQuery']);
             if ($resolved !== null && !array_diff($resolved['categories'], $plan['categories']) && !array_diff($plan['categories'], $resolved['categories'])
@@ -133,7 +135,7 @@ final class SchmucksucheService
                 }
             }
             if ($uncertain) {
-                $matches = array_merge($matches, $this->requestSelection($plan['resolvedQuery'], $plan['conditions'], $uncertain));
+                $matches = array_merge($matches, $this->requestSelection($plan['resolvedQuery'], $plan['conditions'], $uncertain, $model));
             }
         } elseif ($filtered && ($plan['requiresSemanticMatch'] || $plan['conditions'] || $plan['requiredMainMetal'] !== ''
             || $plan['requiredDecorationTypes'] || in_array('', array_column($filtered, 'category'), true))) {
@@ -141,7 +143,7 @@ final class SchmucksucheService
             foreach ($filtered as $id => $article) {
                 $selectedCandidates[] = $candidates[$id];
             }
-            $matches = $this->requestSelection($plan['resolvedQuery'], $plan['conditions'], $selectedCandidates);
+            $matches = $this->requestSelection($plan['resolvedQuery'], $plan['conditions'], $selectedCandidates, $model);
         } else {
             foreach ($filtered as $id => $article) {
                 $matches[] = ['id' => $id, 'reason' => self::filterReason($article, $plan['price'])];
@@ -169,12 +171,12 @@ final class SchmucksucheService
             'results' => array_values($results),
             'candidateCount' => count($articles),
             'analyzedCount' => $analyzedCount,
-            'model' => $this->model,
+            'model' => $model,
             'resolvedQuery' => $plan['resolvedQuery'],
         ];
     }
 
-    private function requestPlan(string $query, array $history): array
+    private function requestPlan(string $query, array $history, string $model): array
     {
         $schema = [
             'type' => 'object',
@@ -230,10 +232,10 @@ Ausschlüsse, Stile, Farben, Materialien, Unterkategorien oder sonstige semantis
 Eine Suche ausschließlich nach einer Kategorie und einer Preisgrenze ist vollständig durch die Filter beantwortbar.
 Beispiel: "ich suche ringe die wenigter al 150 € kosten" ergibt categories=["Ringe"], max=150, maxInclusive=false, requiresSemanticMatch=false.
 Wähle price_asc/price_desc, wenn ausdrücklich nach den günstigsten/teuersten oder einer Preissortierung gefragt wird.
-PROMPT, ['gespraech' => $history, 'suchanfrage' => $query], 800, 35);
+PROMPT, ['gespraech' => $history, 'suchanfrage' => $query], 800, 35, $model);
     }
 
-    private function requestSelection(string $query, array $conditions, array $candidates): array
+    private function requestSelection(string $query, array $conditions, array $candidates, string $model): array
     {
         $conditions = $conditions ?: [$query];
         $schema = [
@@ -268,13 +270,13 @@ Gib in evidence für jede Bedingung in derselben Reihenfolge maximal zwei kurze 
 PROMPT;
 
         $matches = [];
-        $startBatch = function (array $batch, int $attempt) use ($schema, $instructions, $query, $conditions): array {
+        $startBatch = function (array $batch, int $attempt) use ($schema, $instructions, $query, $conditions, $model): array {
             return [
                 'candidates' => array_column($batch, null, 'id'),
                 'attempt' => $attempt,
                 'response' => $this->startJsonRequest('schmucksuche', $schema, $instructions, [
                     'suchanfrage' => $query, 'pflichtbedingungen' => $conditions, 'artikel' => $batch,
-                ], min(12000, max(6000, count($conditions) * 750)), 65),
+                ], min(12000, max(6000, count($conditions) * 750)), 65, $model),
             ];
         };
 
@@ -383,15 +385,18 @@ PROMPT;
         return mb_strtolower(trim(preg_replace('/\s+/u', ' ', $text) ?? $text));
     }
 
-    private function requestJson(string $name, array $schema, string $instructions, array $input, int $maxTokens, int $timeout): array
+    private function requestJson(string $name, array $schema, string $instructions, array $input, int $maxTokens, int $timeout, string $model): array
     {
-        return $this->readJsonResponse($this->startJsonRequest($name, $schema, $instructions, $input, $maxTokens, $timeout));
+        return $this->readJsonResponse($this->startJsonRequest($name, $schema, $instructions, $input, $maxTokens, $timeout, $model));
     }
 
-    private function startJsonRequest(string $name, array $schema, string $instructions, array $input, int $maxTokens, int $timeout): ResponseInterface
+    private function startJsonRequest(string $name, array $schema, string $instructions, array $input, int $maxTokens, int $timeout, string $model): ResponseInterface
     {
         if (trim((string) $this->apiKey) === '') {
             throw new \RuntimeException('OPENAI_API_KEY ist nicht konfiguriert.');
+        }
+        if ($model === '') {
+            throw new \RuntimeException('Bitte ein OpenAI-Modell im Inhaltselement oder über OPENAI_MODEL konfigurieren.');
         }
         try {
             return $this->httpClient->request('POST', 'https://api.openai.com/v1/responses', [
@@ -400,7 +405,7 @@ PROMPT;
                 'max_duration' => $timeout,
                 'max_redirects' => 0,
                 'json' => [
-                    'model' => $this->model,
+                    'model' => $model,
                     'store' => false,
                     'max_output_tokens' => $maxTokens,
                     'instructions' => $instructions,

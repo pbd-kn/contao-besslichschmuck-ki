@@ -16,8 +16,13 @@ Es baut auf dem Paket `pbd-kn/contao-besslichschmuck` auf.
 - OpenAI-API-Zugang
 
 Den API-Schlüssel serverseitig als `OPENAI_API_KEY` in der lokalen Contao-Umgebung
-konfigurieren. Das Modell lässt sich über `BESSLICH_KI_MODEL` einstellen
-(Standard: `gpt-4.1-mini`).
+konfigurieren. Das Standardmodell für die Analyse und Suche lässt sich über
+`OPENAI_MODEL` einstellen.
+
+Im Inhaltselement `schmucksuche_ki` kann unter **KI-Einstellungen → OpenAI-Modell**
+ein eigenes Modell für die Frontend-Suche eingetragen werden. Bei leerem Feld
+wird das Standardmodell verwendet. Für die KI-Analyse und KI-Suche im Backend
+muss OPENAI_MODEL konfiguriert sein, sobald die OpenAI-API benötigt wird.
 
 Im Contao-Backend unter **Tabellenverwaltung → KI-Schmuckanalyse** den Index
 aufbauen und aktualisieren. Die **KI-Schmuckartikelsuche** dient zum Testen

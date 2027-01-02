@@ -15,7 +15,7 @@ final class SchmuckanalyseService
         private readonly HttpClientInterface $httpClient,
         private readonly string $projectDir,
         private readonly ?string $apiKey,
-        private readonly string $model,
+        private readonly ?string $model,
         private readonly BesslichUtil $besslichUtil,
     ) {
     }
@@ -30,6 +30,11 @@ final class SchmuckanalyseService
             throw new \RuntimeException('OPENAI_API_KEY ist nicht konfiguriert.');
         }
 
+        $model = trim((string) $this->model);
+        if ($model === '') {
+            throw new \RuntimeException('OPENAI_MODEL ist nicht konfiguriert.');
+        }
+
         try {
             $article = $this->fingerprint($row, true);
             $response = $this->httpClient->request('POST', 'https://api.openai.com/v1/responses', [
@@ -38,7 +43,7 @@ final class SchmuckanalyseService
                 'max_duration' => 90,
                 'max_redirects' => 0,
                 'json' => [
-                    'model' => $this->model,
+                    'model' => $model,
                     'store' => false,
                     'max_output_tokens' => 2500,
                     'instructions' => <<<'PROMPT'
@@ -122,7 +127,7 @@ PROMPT,
                  imageDescription=VALUES(imageDescription), errorMessage=NULL',
                 [
                     $contentId, $now, $article['descriptionHash'], $article['imageHash'], 'complete',
-                    $this->model, $now, json_encode($properties, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+                    $model, $now, json_encode($properties, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
                     $properties['bildbeschreibung'],
                 ]
             );
